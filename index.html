@@ -163,6 +163,8 @@ class Core{
   // --- manches : le créateur du duel (côté 0) arbitre ---
   begin(){this.sc=[0,0];this.round=0;this.next()}
   next(){this.round++;this.send({t:'start',n:this.round,a:this.sc[0],b:this.sc[1]});this.start()}
+  resync(){if(this.side===1)return this.send({t:'sync'});
+    if(this.phase==='count'&&this.pt<900||this.phase!=='count'&&this.phase!=='fight')return;this.round--;this.next()}
   start(){this.reset();this.phase='count';this.pt=0;this.meAgain=this.opAgain=false;this.fx('count')}
   ko(){if(this.phase==='fight'){this.phase='ko';this.koT=0;this.inc=null;this.queue=null;this.fx('ko')}}
   finish(w){this.winner=w;this.phase='over';this.pt=0;const o=1-this.side;
@@ -254,6 +256,7 @@ class Core{
     else if(m.t==='dead'){op.hp=0;this.set(op,'dead',1e9);this.ko()}
     else if(m.t==='start'&&this.side===1){this.round=num(m.n,1);this.sc=[num(m.a,0),num(m.b,0)];this.start()}
     else if(m.t==='round'&&this.side===1){this.sc=[num(m.a,0),num(m.b,0)];this.finish(num(m.w,-1))}
+    else if(m.t==='sync'&&this.side===0)this.resync();
     else if(m.t==='again'){this.opAgain=true;this.fx('opAgain');this.tryAgain()}
   }
   // position et jauges : 12 fois par seconde au plus, seulement si ça change
@@ -416,6 +419,7 @@ function bars(core,dt){
     for(let i=0;i<WIN;i++){const px=left?x+w-9-i*19:x+9+i*19;cx.save();cx.translate(px,y+35);cx.rotate(Math.PI/4);cx.fillStyle=i<core.sc[f.side]?COL[f.side]:'rgba(16,20,27,.7)';cx.fillRect(-6,-6,12,12);cx.restore()}});
   let msg='',sub='';if(core.phase==='count'){msg=core.pt<1500?'Manche '+core.round:'En garde'}else if(core.phase==='fight'&&core.pt<3000)msg=core.pt<2950?'Combattez':'';
   if(core.phase==='over')msg=core.winner===-1?'Double coup':core.winner===core.side?'Manche gagnée':'Manche perdue';
+  if(core===game?.core&&game.net&&!game.net.ok)msg='Reconnexion…';
   if(msg){cx.textAlign='center';cx.font='700 60px "Grenze Gotisch",Georgia,serif';cx.lineWidth=8;cx.lineJoin='round';cx.strokeStyle='rgba(16,20,27,.85)';cx.strokeText(msg,VW/2,VH*.36);cx.fillStyle='#f4ead6';cx.fillText(msg,VW/2,VH*.36)}
 }
 function burst(f,c,n,y=-104,s=.35){const d=f.side?-1:1;for(let i=0;i<n;i++)parts.push({x:f.x+d*32,y,vx:(Math.random()-.5)*s*2-d*.05,vy:-Math.random()*s,l:200+Math.random()*320,c,w:1.5+Math.random()*2.5})}
@@ -428,32 +432,44 @@ function fx(n,f,v){
   if(n==='dodge')pop(f,'Esquivé','#cfe3e0');
   if(n==='tired')pop(game.core.me,'Essoufflé','#a9b6bd');
   if(n==='ko'){slow=600;shake=16}
-  if((n==='hit'||n==='throw'||n==='parry')&&f===game?.core.me&&navigator.vibrate)navigator.vibrate(n==='parry'?30:60);
+  if((n==='hit'||n==='throw'||n==='parry')&&f===game?.core.me&&navigator.vibrate&&navigator.userActivation?.hasBeenActive)navigator.vibrate(n==='parry'?30:60);
 }
 
 // ---------- Connexion entre les deux joueurs ----------
 const FB='https://www.gstatic.com/firebasejs/13.5.1/';
 let fbp;const loadFB=()=>fbp=fbp||Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-database.js')]).then(([a,d])=>({d,db:d.getDatabase(a.initializeApp({databaseURL:FIREBASE_URL}))})).catch(e=>{fbp=null;throw e});
 const limit=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+// Une coupure courte met le duel en pause ; il ne s'arrête qu'après GRACE.
+const GRACE=20000;
 class Net{
-  constructor(code,side){this.code=code;this.side=side;this.off=[];this.closed=false}
+  constructor(code,side){this.code=code;this.side=side;this.off=[];this.closed=false;this.q=0;this.lastQ=0;this.up=true;this.peer=false}
   async open(){
     const {d,db}=await limit(loadFB(),12000);this.d=d;const r=p=>d.ref(db,`duels/${this.code}/${p}`),me='p'+this.side,op='p'+(1-this.side);
-    if(this.side===1&&!(await limit(new Promise((y,n)=>d.onValue(r('p0/id'),y,n,{onlyOnce:true})),9000)).exists())throw new Error('nocode');
+    if(this.side===1&&!(await limit(new Promise((y,n)=>d.onValue(r('p0/on'),y,n,{onlyOnce:true})),9000)).exists())throw new Error('nocode');
     const id=Math.random().toString(36).slice(2),t=await limit(d.runTransaction(r(me+'/id'),c=>c?undefined:id),9000);
     if(!t.committed)throw new Error('full');
-    this.root=d.ref(db,`duels/${this.code}`);this.mine=r(me);
-    await d.onDisconnect(this.side?this.mine:this.root).remove();
+    this.root=d.ref(db,`duels/${this.code}`);this.ev=r(me+'/ev');this.sr=r(me+'/s');this.on=r(me+'/on');
+    await limit(this.presence(),9000);
     if(this.closed){this.close();return}
-    this.ev=r(me+'/ev');this.sr=r(me+'/s');let seen=false,lastN=0;
-    this.off.push(d.onValue(r(op+'/id'),s=>{if(s.exists()){if(!seen){seen=true;this.onjoin&&this.onjoin()}}else if(seen)this.onleave&&this.onleave()}));
-    this.off.push(d.onChildAdded(r(op+'/ev'),s=>{const v=s.val();d.remove(s.ref).catch(()=>{});this.onmsg&&this.onmsg(v)}));
+    let seen=false,lastN=0,was=true;
+    this.off.push(d.onValue(r(op+'/on'),s=>{const here=s.exists();if(here&&!seen){seen=true;this.peer=true;this.onjoin&&this.onjoin()}
+      else if(seen&&here!==this.peer){this.peer=here;this.check(here)}}));
+    this.off.push(d.onChildAdded(r(op+'/ev'),s=>{const v=s.val();d.remove(s.ref).catch(()=>{});if(!v||!(v.q>this.lastQ))return;this.lastQ=v.q;this.onmsg&&this.onmsg(v)}));
     this.off.push(d.onValue(r(op+'/s'),s=>{const v=s.val();if(v&&v.n>lastN){lastN=v.n;this.onmsg&&this.onmsg(v)}}));
-    let was=false;this.off.push(d.onValue(d.ref(db,'.info/connected'),s=>{if(s.val())was=true;else if(was)this.onleave&&this.onleave(true)}));
+    this.off.push(d.onValue(d.ref(db,'.info/connected'),s=>{const c=!!s.val();if(c===was)return;was=c;
+      if(!c){this.up=false;this.check()}
+      else this.presence().then(()=>{if(this.closed)return;this.up=true;this.check(true)}).catch(()=>{})}));
   }
-  send(m){if(this.closed)return;(m.t==='s'?this.d.set(this.sr,m):this.d.push(this.ev,m)).catch(()=>{})}
-  close(){this.closed=true;this.onmsg=this.onleave=this.onjoin=null;this.off.forEach(f=>f());this.off=[];
-    if(this.mine){const t=this.side?this.mine:this.root;this.d.remove(t).catch(()=>{});this.d.onDisconnect(t).cancel().catch(()=>{});this.mine=null}}
+  // chaque connexion a sa propre marque de présence, effacée par Firebase si elle tombe
+  async presence(){const k=this.d.push(this.on);this.key=k;await this.d.onDisconnect(k).remove();if(this.closed)return;await this.d.set(k,true)}
+  get ok(){return this.up&&this.peer}
+  check(back){clearTimeout(this.timer);
+    if(!this.ok){const lost=!this.up;this.timer=setTimeout(()=>{if(!this.closed&&this.onleave)this.onleave(lost)},this.bye?0:GRACE)}
+    else if(back)this.timer=setTimeout(()=>{if(!this.closed&&this.onback)this.onback()},700)}
+  send(m){if(this.closed)return;(m.t==='s'?this.d.set(this.sr,m):this.d.push(this.ev,{...m,q:++this.q})).catch(()=>{})}
+  close(){if(this.d&&this.key&&!this.closed)this.send({t:'bye'});
+    this.closed=true;clearTimeout(this.timer);this.onmsg=this.onleave=this.onjoin=this.onback=null;this.off.forEach(f=>f());this.off=[];
+    if(this.key){this.d.onDisconnect(this.key).cancel().catch(()=>{});this.d.remove(this.peer&&!this.bye?this.key:this.root).catch(()=>{});this.key=null}}
 }
 
 // ---------- Partie ----------
@@ -469,8 +485,8 @@ function coreFx(n,f,v){if(n==='count'){fresh();show(null)}
   else fx(n,f,v)}
 function solo(lv){leave();level=lv;let A,B;const qa=[],qb=[];A=new Core(0,m=>qb.push(m),coreFx);B=new Core(1,m=>qa.push(m));
   const bot=new Bot(B,lv);game={core:A,tick(dt){while(qb.length)B.recv(qb.shift());bot.step(dt);B.step(dt);while(qa.length)A.recv(qa.shift());A.step(dt)}};A.begin()}
-function online(n){game={core:new Core(n.side,m=>n.send(m),coreFx),net:n,tick(dt){this.core.step(dt)}};const g=game;
-  n.onmsg=m=>g.core.recv(m);n.onleave=lost=>{if(game!==g)return;leave();$('etitle').textContent='Duel interrompu';$('etext').textContent=lost?'La connexion a été coupée.':'Ton adversaire est parti.';$('again').hidden=true;show('end')};
+function online(n){game={core:new Core(n.side,m=>n.send(m),coreFx),net:n,tick(dt){if(n.ok)this.core.step(dt)}};const g=game;
+  n.onback=()=>g.core.resync();n.onmsg=m=>{if(m.t==='bye'){n.bye=true;n.onleave&&n.onleave(false)}else g.core.recv(m)};n.onleave=lost=>{if(game!==g)return;leave();$('etitle').textContent='Duel interrompu';$('etext').textContent=lost?'La connexion a été coupée.':'Ton adversaire est parti.';$('again').hidden=true;show('end')};
   if(n.side===0)g.core.begin()}
 function leave(){releaseAll();fresh();if(net){net.close();net=null}game=null}
 const ERR={nocode:"Ce code n'existe pas ou le duel est terminé.",full:'Ce duel a déjà deux joueurs.',timeout:'Firebase ne répond pas. Vérifie la connexion et réessaie.'};
