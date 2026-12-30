@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Haute Garde">
+<meta name="apple-mobile-web-app-title" content="ForPride">
 <meta name="theme-color" content="#1c2430">
-<title>Haute Garde</title>
+<title>ForPride</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Grenze:wght@400;600&display=swap" rel="stylesheet">
 
@@ -85,7 +85,7 @@ dt{font-weight:600;color:var(--ochre)}dd{color:#d3cab6}
   </div>
 
   <div class="screen" id="s-home"><div class="col">
-    <h1>Haute Garde</h1>
+    <h1>ForPride</h1>
     <p>Un duel à l'épée. Lis la garde adverse, place la tienne, frappe au bon moment.</p>
     <div class="row"><button class="b main" id="go-online">Duel à distance</button><button class="b" id="go-solo">S'entraîner seul</button></div>
     <div class="row"><button class="b" id="go-help">Comment jouer</button></div>
@@ -494,7 +494,7 @@ document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>solo(+b.dataset.
 on('create',()=>connect(newCode(),0));
 $('joinf').onsubmit=e=>{e.preventDefault();const c=$('codein').value.toUpperCase().replace(/[^A-Z0-9]/g,'');document.activeElement.blur();if(c.length!==6)$('oerr').textContent='Le code compte 6 caractères.';else connect(c,1)};
 on('cancel',()=>{leave();show('online')});
-on('share',async()=>{const url=location.origin+location.pathname+'?duel='+$('code').textContent;try{if(navigator.share)await navigator.share({title:'Haute Garde',text:'Je te défie en duel. Code : '+$('code').textContent,url});else{await navigator.clipboard.writeText(url);$('share').textContent='Lien copié';setTimeout(()=>$('share').textContent='Envoyer le lien',1800)}}catch(e){}});
+on('share',async()=>{const url=location.origin+location.pathname+'?duel='+$('code').textContent;try{if(navigator.share)await navigator.share({title:'ForPride',text:'Je te défie en duel. Code : '+$('code').textContent,url});else{await navigator.clipboard.writeText(url);$('share').textContent='Lien copié';setTimeout(()=>$('share').textContent='Envoyer le lien',1800)}}catch(e){}});
 on('again',()=>{if(!game)return;if(game.net){$('again').disabled=true;$('again').textContent="En attente de l'adversaire"}game.core.again()});
 on('home',()=>{leave();show('home')});on('quit',()=>{leave();show('home')});
 on('snd',()=>{Snd.on=!Snd.on;$('snd').textContent='Son : '+(Snd.on?'oui':'non')});
