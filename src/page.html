@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ForPride">
+<meta name="theme-color" content="#1c2430">
+<title>ForPride</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Grenze:wght@400;600&display=swap" rel="stylesheet">
+<script>
+// Adresse de la base Firebase utilisée pour les duels à distance
+const FIREBASE_URL = "https://forpride-default-rtdb.europe-west1.firebasedatabase.app";
+</script>
+<style>
+:root{--ink:#141a23;--paper:#eadfc9;--ochre:#e0a33a;--teal:#4fb3a5;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font:400 18px/1.35 Grenze,Georgia,serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#app{position:fixed;inset:0;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ov{pointer-events:none}
+[hidden]{display:none!important}
+button{font:600 18px/1.1 Grenze,Georgia,serif;color:var(--paper);background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+.screen{position:absolute;inset:0;display:flex;padding:calc(16px + var(--st)) calc(28px + var(--sr)) calc(18px + var(--sb)) calc(36px + var(--sl));background:linear-gradient(90deg,rgba(20,26,35,.94) 0,rgba(20,26,35,.8) 42%,rgba(20,26,35,0) 78%);overflow:auto;touch-action:pan-y}
+.col{width:min(440px,100%);margin:auto 0}
+@media (orientation:portrait){.screen{padding-left:calc(24px + var(--sl));padding-right:calc(24px + var(--sr));background:linear-gradient(0deg,rgba(20,26,35,.96) 0,rgba(20,26,35,.86) 48%,rgba(20,26,35,0) 82%)}.col{margin:auto 0 0}}
+h1{font:700 clamp(52px,16vh,88px)/.85 "Grenze Gotisch",Georgia,serif;margin-bottom:10px;text-wrap:balance}
+h2{font:700 38px/1 "Grenze Gotisch",Georgia,serif;margin-bottom:8px}
+p{color:#d3cab6;margin-bottom:14px;text-wrap:pretty}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.b{min-height:48px;padding:10px 18px;border:2px solid #6f7480;border-radius:3px;background:rgba(20,26,35,.6)}
+.b.main{background:var(--ochre);border-color:var(--ochre);color:#1b1408}
+.b:active{transform:translateY(1px)}
+.cls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.cls button{text-align:left;padding:10px 12px;border:2px solid #6f7480;border-radius:3px;background:rgba(20,26,35,.6);font-size:20px}
+.cls span{display:block;font:400 15px/1.25 Grenze,Georgia,serif;color:#d3cab6;margin-top:4px}
+.cls [aria-pressed=true]{border-color:var(--ochre);box-shadow:inset 0 0 0 1px var(--ochre)}
+.code{font:600 46px/1 Grenze,Georgia,serif;letter-spacing:.14em;color:var(--ochre);margin:4px 0 12px;-webkit-user-select:text;user-select:text}
+input{font:600 24px/1 Grenze,Georgia,serif;width:170px;height:48px;padding:0 12px;letter-spacing:.1em;text-transform:uppercase;background:#0e131b;color:var(--paper);border:2px solid #6f7480;border-radius:3px;-webkit-user-select:text;user-select:text}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-bottom:14px;font-size:17px}
+dt{font-weight:600;color:var(--ochre)}dd{color:#d3cab6}
+#s-help{background:rgba(20,26,35,.93)}
+.err{color:#ff9a86}
+.dg{position:absolute;bottom:calc(18px + var(--sb));width:84px;height:84px;border-radius:50%;border:2px solid rgba(234,223,201,.55);background:rgba(20,26,35,.5);touch-action:none;font-size:15px}
+.dg svg{display:block;margin:0 auto 2px;width:30px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.dg.down{background:var(--paper);color:var(--ink)}
+#dl{left:calc(18px + var(--sl))}#dr{right:calc(18px + var(--sr))}
+#top{position:absolute;top:calc(4px + var(--st));left:50%;transform:translateX(-50%);display:flex}
+#top button{min-width:44px;height:44px;padding:0 8px;font-size:15px;opacity:.8;text-shadow:0 1px 3px #000}
+@media (orientation:portrait){#top{top:calc(62px + var(--st))}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas><canvas id="ov"></canvas>
+  <div id="hud" hidden>
+    <button class="dg" id="dl" aria-label="Esquiver à gauche"><svg viewBox="0 0 30 24"><path d="M26 12H5M13 3 4 12l9 9"/></svg>Esquive</button>
+    <button class="dg" id="dr" aria-label="Esquiver à droite"><svg viewBox="0 0 30 24"><path d="M4 12h21M17 3l9 9-9 9"/></svg>Esquive</button>
+    <div id="top"><button id="quit">Quitter</button><button id="snd">Son : oui</button></div>
+  </div>
+
+  <div class="screen" id="s-home"><div class="col">
+    <h1>ForPride</h1><p>Un duel à l'épée, du bout du doigt.</p>
+    <div class="cls" role="group" aria-label="Ton guerrier">
+      <button data-c="0">Chevalier<span>Tient une garde qui bloque un côté.</span></button>
+      <button data-c="1">Duelliste<span>Sans garde, mais plus vif : il esquive.</span></button></div>
+    <div class="row"><button class="b main" id="go-online">Duel à distance</button><button class="b" id="go-solo">S'entraîner seul</button><button class="b" id="go-help">Comment jouer</button></div>
+    <p class="err" id="herr"></p>
+  </div></div>
+
+  <div class="screen" id="s-solo" hidden><div class="col">
+    <h2>Ton adversaire</h2><p>Premier à deux manches gagnées. Commence par l'Écuyer : il est plus lent et le jeu te guide.</p>
+    <div class="row"><button class="b main" data-lv="0">Écuyer</button><button class="b" data-lv="1">Vétéran</button><button class="b" data-lv="2">Maître d'armes</button></div>
+    <button class="b back">Retour</button>
+  </div></div>
+
+  <div class="screen" id="s-help" hidden><div class="col">
+    <h2>Comment jouer</h2>
+    <dl>
+      <dt>Attaquer</dt><dd>Glisse vers le bas, la gauche ou la droite.</dd>
+      <dt>Lourde</dt><dd>Deux traits rapides dans le même sens.</dd>
+      <dt>Parer</dt><dd>Une flèche annonce le coup. Glisse dans son sens quand elle devient blanche : l'adversaire est sonné.</dd>
+      <dt>Garde</dt><dd>Chevalier : ton dernier trait place ta garde. Glisse tôt dans le sens de la flèche pour bloquer.</dd>
+      <dt>Esquive</dt><dd>Duelliste : boutons en bas. Va dans le sens de la flèche.</dd>
+      <dt>Brise-garde</dt><dd>Tape à deux doigts. Il punit une garde ou une esquive, mais un coup l'interrompt. Pour le contrer : tape à deux doigts quand le cercle devient blanc.</dd>
+      <dt>Attaque rouge</dt><dd>Une légère qui touche ou est bloquée, puis une lourde tout de suite après. Seule la parade l'arrête.</dd>
+    </dl>
+    <p>Au clavier : flèches pour frapper, Espace pour le brise-garde, Q et D pour esquiver.</p>
+    <button class="b back">Retour</button>
+  </div></div>
+
+  <div class="screen" id="s-online" hidden><div class="col">
+    <h2>Duel à distance</h2><p>L'un crée le duel, l'autre entre le code ou ouvre le lien reçu.</p>
+    <div class="row"><button class="b main" id="create">Créer un duel</button></div>
+    <form class="row" id="joinf"><input id="codein" maxlength="6" placeholder="CODE" aria-label="Code du duel" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="b">Rejoindre</button></form>
+    <p class="err" id="oerr" role="alert"></p><button class="b back">Retour</button>
+  </div></div>
+
+  <div class="screen" id="s-join" hidden><div class="col">
+    <h2>On te défie</h2><p>Choisis ton guerrier, puis entre dans le duel.</p>
+    <div class="cls" role="group" aria-label="Ton guerrier">
+      <button data-c="0">Chevalier<span>Tient une garde qui bloque un côté.</span></button>
+      <button data-c="1">Duelliste<span>Sans garde, mais plus vif : il esquive.</span></button></div>
+    <div class="row"><button class="b main" id="accept">Relever le défi</button><button class="b back">Menu</button></div>
+  </div></div>
+
+  <div class="screen" id="s-wait" hidden><div class="col">
+    <h2>En attente de ton adversaire</h2><p>Envoie-lui ce code ou le lien. Garde cette page ouverte.</p>
+    <div class="code" id="code"></div>
+    <div class="row"><button class="b main" id="share">Envoyer le lien</button><button class="b" id="cancel">Annuler</button></div>
+  </div></div>
+
+  <div class="screen" id="s-end" hidden><div class="col">
+    <h1 id="etitle"></h1><p id="etext"></p>
+    <div class="row"><button class="b main" id="again">Revanche</button><button class="b" id="home">Menu</button></div>
+  </div></div>
+</div>
+<script src="view.js?v=@@VER@@"></script>
+<script>
+@@CORE@@
+@@SND@@
+@@UI@@
+@@NET@@
+@@GAME@@
+</script>
+</body>
+</html>
