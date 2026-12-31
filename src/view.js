@@ -67,7 +67,7 @@ class Rig{
     for(let i=0;i<q.count;i++){const x=this.cb[i*3],y=this.cb[i*3+1],k=-y/1.02;q.setXYZ(i,x*(.72+k*.5)+this.sway*k*k*.3,y+k*k*.05,-k*(.12+Math.max(0,p.lean)*.55)-Math.sin(time/310+k*4+x*5)*.05*k-Math.abs(x)*-.12-Math.abs(this.sway)*k*.12)}q.needsUpdate=true;this.cg.computeVertexNormals();
     // éclats
     this.flash=Math.max(0,this.flash-dt/110);const red=f.s==='atk'&&f.k==='red',hv=f.s==='atk'&&f.k==='heavy';
-    this.blade.emissive.set(red?'#ff2411':hv?'#ff8a1e':f.chain>0&&f.s!=='atk'?'#8a1208':'#000');this.blade.emissiveIntensity=red?2.2+Math.sin(time/45)*.8:hv?.75:.7;
+    this.blade.emissive.set(red?'#ff2411':hv?'#ff8a1e':f.s==='atk'&&f.k==='pun'?'#ffd34d':f.chain>0&&f.s!=='atk'?'#8a1208':'#000');this.blade.emissiveIntensity=red?2.2+Math.sin(time/45)*.8:hv?.75:.7;
     for(const x of [this.steel,this.dark]){x.emissive.set('#ff5a3a');x.emissiveIntensity=this.flash*.9}
     this.root.updateMatrixWorld(true);
     const tip=V(0,1.18,0).applyMatrix4(this.sword.matrixWorld),mid=V(0,.45,0).applyMatrix4(this.sword.matrixWorld);this.tip=tip;this.th.unshift([tip,mid]);if(this.th.length>this.tn)this.th.length=this.tn;
@@ -88,12 +88,13 @@ const SN=mk([-.42,.82,.2],[-.45,-.75,.4],{lean:.42,nod:.35,z:-.18,cr:.12,off:1,o
 const PR=[mk([-.2,1.72,.5],[1,.3,.25],{lean:-.02}),mk([.42,1.3,.5],[.1,1,.5],{yaw:.5}),mk([-.46,1.3,.5],[-.1,1,.5],{yaw:-.6})];
 const WN=mk([-.3,1.86,.1],[-.12,1,.1],{lean:-.1,cr:0,off:1,ox:.4,oy:.95,oz:.05}),KN=mk([-.4,.75,.2],[-.6,-.6,.4],{lean:.5,cr:.42,nod:.4,off:1,ox:.35,oy:.7,oz:.2}),DD=mk([-.5,.7,.1],[-.9,-.3,.1],{lean:-.1,cr:.72,pitch:-1.42,z:-.35,off:1,ox:.55,oy:.8,oz:.05});
 function target(f){const left=f.dur-f.t;
-  if(f.s==='atk'){if(f.k==='gb')return left<120?[GH,34]:[GW,110];if(left<115)return[ST[f.d],32];const w={...WI[f.d]},b=f.k==='light'?0:1;if(b){w.cr+=.1;w.yaw*=1.25;w.lean-=.06;w.hz-=.08}return[w,b?150:125]}
+  if(f.s==='atk'){if(f.k==='gb')return left<120?[GH,34]:[GW,110];if(left<115)return[ST[f.d],32];const w={...WI[f.d]},b=f.k==='heavy'||f.k==='red'?1:0;if(b){w.cr+=.1;w.yaw*=1.25;w.lean-=.06;w.hz-=.08}return[w,b?150:125]}
   if(f.s==='rec'&&f.t<300&&f.k)return f.k==='gb'?[GH,60]:[EN[f.d],48];
-  if(f.s==='stun')return f.t<190?[HT,38]:[SN,110];if(f.s==='parry')return[PR[f.g],24];
+  if(f.s==='stun')return f.t<190?[HT,38]:[SN,110];if(f.s==='parry')return[PR[f.d],24];
   if(f.s==='dodge'){const s=f.dd,k=f.t<430?1:.25;return[{...DU,x:-s*.85*k,roll:s*.3*k,cr:.24*k+.05},75]}
   if(f.s==='win')return[WN,260];if(f.s==='dead')return f.t<520?[KN,130]:[DD,170];
-  return[f.c===1?DU:G[f.g],95]}
+  if(f.arm>=0){const w={...WI[f.arm]};w.lean+=.06;w.off=0;return[w,70]}
+  return[f.c===1?DU:G[f.g],80]}
 
 // ---------- décor ----------
 export default function makeView(canvas){

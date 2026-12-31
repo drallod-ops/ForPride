@@ -48,7 +48,8 @@ dt{font-weight:600;color:var(--ochre)}dd{color:#d3cab6}
 .dg{position:absolute;bottom:calc(18px + var(--sb));width:84px;height:84px;border-radius:50%;border:2px solid rgba(234,223,201,.55);background:rgba(20,26,35,.5);touch-action:none;font-size:15px}
 .dg svg{display:block;margin:0 auto 2px;width:30px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .dg.down{background:var(--paper);color:var(--ink)}
-#dl{left:calc(18px + var(--sl))}#dr{right:calc(18px + var(--sr))}
+#dl{left:calc(14px + var(--sl))}#dr{left:calc(108px + var(--sl))}
+#gp{position:absolute;left:0;bottom:0;width:calc(190px + var(--sl));height:min(230px,62%);touch-action:none}
 #top{position:absolute;top:calc(4px + var(--st));left:50%;transform:translateX(-50%);display:flex}
 #top button{min-width:44px;height:44px;padding:0 8px;font-size:15px;opacity:.8;text-shadow:0 1px 3px #000}
 @media (orientation:portrait){#top{top:calc(62px + var(--st))}}
@@ -58,6 +59,7 @@ dt{font-weight:600;color:var(--ochre)}dd{color:#d3cab6}
 <div id="app">
   <canvas id="cv"></canvas><canvas id="ov"></canvas>
   <div id="hud" hidden>
+    <div id="gp" aria-label="Garde : haut, gauche ou droite"></div>
     <button class="dg" id="dl" aria-label="Esquiver à gauche"><svg viewBox="0 0 30 24"><path d="M26 12H5M13 3 4 12l9 9"/></svg>Esquive</button>
     <button class="dg" id="dr" aria-label="Esquiver à droite"><svg viewBox="0 0 30 24"><path d="M4 12h21M17 3l9 9-9 9"/></svg>Esquive</button>
     <div id="top"><button id="quit">Quitter</button><button id="snd">Son : oui</button></div>
@@ -66,7 +68,7 @@ dt{font-weight:600;color:var(--ochre)}dd{color:#d3cab6}
   <div class="screen" id="s-home"><div class="col">
     <h1>ForPride</h1><p>Un duel à l'épée, du bout du doigt.</p>
     <div class="cls" role="group" aria-label="Ton guerrier">
-      <button data-c="0">Chevalier<span>Tient une garde qui bloque un côté.</span></button>
+      <button data-c="0">Chevalier<span>Sa garde, au pouce gauche, bloque un côté.</span></button>
       <button data-c="1">Duelliste<span>Sans garde, mais plus vif : il esquive.</span></button></div>
     <div class="row"><button class="b main" id="go-online">Duel à distance</button><button class="b" id="go-solo">S'entraîner seul</button><button class="b" id="go-help">Comment jouer</button></div>
     <p class="err" id="herr"></p>
@@ -81,15 +83,18 @@ dt{font-weight:600;color:var(--ochre)}dd{color:#d3cab6}
   <div class="screen" id="s-help" hidden><div class="col">
     <h2>Comment jouer</h2>
     <dl>
-      <dt>Attaquer</dt><dd>Glisse vers le bas, la gauche ou la droite.</dd>
+      <dt>Attaquer</dt><dd>Main droite : un trait vers le bas, la gauche ou la droite.</dd>
       <dt>Lourde</dt><dd>Deux traits rapides dans le même sens.</dd>
-      <dt>Parer</dt><dd>Une flèche annonce le coup. Glisse dans son sens quand elle devient blanche : l'adversaire est sonné.</dd>
-      <dt>Garde</dt><dd>Chevalier : ton dernier trait place ta garde. Glisse tôt dans le sens de la flèche pour bloquer.</dd>
-      <dt>Esquive</dt><dd>Duelliste : boutons en bas. Va dans le sens de la flèche.</dd>
-      <dt>Brise-garde</dt><dd>Tape à deux doigts. Il punit une garde ou une esquive, mais un coup l'interrompt. Pour le contrer : tape à deux doigts quand le cercle devient blanc.</dd>
+      <dt>Feinter</dt><dd>Poser le doigt à gauche, à droite ou en haut du cercle lève ton arme de ce côté, et l'adversaire le voit. C'est le trait qui décide du vrai coup. Relâche sans tracer pour annuler. Arme levée, tu ne récupères pas d'endurance.</dd>
+      <dt>Parer</dt><dd>Une flèche annonce le coup. Glisse dans son sens quand elle devient blanche.</dd>
+      <dt>Garde</dt><dd>Chevalier, main gauche : oriente-la du côté d'où vient le coup. Elle reste où tu la laisses.</dd>
+      <dt>Esquive</dt><dd>Duelliste, main gauche : va du côté d'où vient le coup.</dd>
+      <dt>Enchaîner</dt><dd>Après une parade, un blocage ou une esquive, ton prochain coup part plus vite. L'adversaire peut encore le parer.</dd>
+      <dt>Défense parfaite</dt><dd>Pare ou esquive au tout dernier moment, quand la flèche devient dorée : l'adversaire est sonné, et ton prochain trait est un petit coup garanti.</dd>
+      <dt>Brise-garde</dt><dd>Tape deux fois vite, ou à deux doigts. Il punit une garde ou une esquive, mais un coup l'interrompt. Pour le contrer : même geste quand le cercle devient blanc.</dd>
       <dt>Attaque rouge</dt><dd>Une légère qui touche ou est bloquée, puis une lourde tout de suite après. Seule la parade l'arrête.</dd>
     </dl>
-    <p>Au clavier : flèches pour frapper, Espace pour le brise-garde, Q et D pour esquiver.</p>
+    <p>Au clavier : flèches pour frapper, Espace pour le brise-garde, Z, Q et D pour la garde ou l'esquive.</p>
     <button class="b back">Retour</button>
   </div></div>
 
@@ -103,7 +108,7 @@ dt{font-weight:600;color:var(--ochre)}dd{color:#d3cab6}
   <div class="screen" id="s-join" hidden><div class="col">
     <h2>On te défie</h2><p>Choisis ton guerrier, puis entre dans le duel.</p>
     <div class="cls" role="group" aria-label="Ton guerrier">
-      <button data-c="0">Chevalier<span>Tient une garde qui bloque un côté.</span></button>
+      <button data-c="0">Chevalier<span>Sa garde, au pouce gauche, bloque un côté.</span></button>
       <button data-c="1">Duelliste<span>Sans garde, mais plus vif : il esquive.</span></button></div>
     <div class="row"><button class="b main" id="accept">Relever le défi</button><button class="b back">Menu</button></div>
   </div></div>

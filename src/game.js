@@ -4,7 +4,7 @@ try{cls=localStorage.getItem('fp-cls')==='1'?1:0}catch(e){}
 const demo=()=>{const c=new Core(0,()=>{},()=>{},cls);c.phase='demo';c.op.c=1-cls;c.me.g=2;return c};
 let idle=demo();
 const screens=['home','solo','help','online','join','wait','end'];let cur='home';
-function show(n){cur=n;screens.forEach(s=>$('s-'+s).hidden=s!==n);$('hud').hidden=!!n;const d=!CLS[cls].guard;$('dl').hidden=$('dr').hidden=!d}
+function show(n){cur=n;screens.forEach(s=>$('s-'+s).hidden=s!==n);$('hud').hidden=!!n;const d=CLS[cls].guard;$('dl').hidden=$('dr').hidden=d;$('gp').hidden=!d}
 function setCls(c){cls=c;try{localStorage.setItem('fp-cls',c)}catch(e){}document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===c));idle.me.c=c;idle.op.c=1-c}
 function fresh(){ghost[0]=ghost[1]=100;pops=[];trail=[]}
 function coreFx(n,f,v){if(n==='count'){fresh();show(null)}
@@ -44,19 +44,28 @@ on('home',()=>{leave();show('home')});on('quit',()=>{leave();show('home')});
 on('snd',()=>{Snd.on=!Snd.on;$('snd').textContent='Son : '+(Snd.on?'oui':'non')});
 
 // ---------- Gestes ----------
-// un trait = une attaque ou une parade ; deux doigts posés ensemble = brise-garde
-const pts=new Map();const play=()=>game&&!cur;
+// main droite : poser le doigt lève l'arme de ce côté, le tracé décide du vrai coup ;
+// deux doigts ensemble ou deux tapes rapides = brise-garde
+const pts=new Map();const play=()=>game&&!cur;let tap=null;
 cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!play())return;try{cv.setPointerCapture(e.pointerId)}catch(_){}
-  const now=performance.now(),p={x:e.clientX,y:e.clientY,t:now,used:false,far:0};
-  for(const q of pts.values())if(!q.used&&q.far<16&&now-q.t<260){q.used=p.used=true;game.core.grab();for(const o of [p,q])trail.push({x:o.x,y:o.y,l:220,id:-1})}
+  const now=performance.now(),p={x:e.clientX,y:e.clientY,t:now,used:false,far:0},core=game.core;let two=false;
+  for(const q of pts.values())if(!q.used&&q.far<16&&now-q.t<260){q.used=two=true}
+  if(tap&&now-tap.t<280&&Math.hypot(tap.x-p.x,tap.y-p.y)<70)two=true;tap=null;
+  if(two){p.used=true;core.arm(-1);core.grab();trail.push({x:p.x,y:p.y,l:220,id:-1})}
+  else{const z=zone();core.arm(sector(p.x-z.x,p.y-z.y))}
   pts.set(e.pointerId,p)});
-cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.far=Math.hypot(dx,dy);trail.push({x:e.clientX,y:e.clientY,l:220,id:e.pointerId});
-  if(p.used||p.far<34||!play())return;p.used=true;game.core.swipe(Math.abs(dy)>Math.abs(dx)?0:dx>0?1:2)});
-for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,e=>pts.delete(e.pointerId));
+cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.far=Math.max(p.far,Math.hypot(dx,dy));trail.push({x:e.clientX,y:e.clientY,l:220,id:e.pointerId});
+  if(p.used||p.far<34||!play())return;p.used=true;game.core.arm(-1);game.core.swipe(Math.abs(dy)>Math.abs(dx)?0:dx>0?1:2)});
+for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,e=>{const p=pts.get(e.pointerId);pts.delete(e.pointerId);if(!p||p.used)return;if(play())game.core.arm(-1);const t=performance.now();if(n==='pointerup'&&t-p.t<200&&p.far<16)tap={x:p.x,y:p.y,t}});
+// main gauche : le pavé oriente la garde, elle reste où on la laisse
+let gid=null;const aim=e=>{const c=padC(),dx=e.clientX-c.x,dy=e.clientY-c.y;if(Math.hypot(dx,dy)>10&&play())game.core.guardTo(sector(dx,dy))};
+$('gp').addEventListener('pointerdown',e=>{e.preventDefault();if(gid!==null)return;gid=e.pointerId;try{$('gp').setPointerCapture(gid)}catch(_){}aim(e)});
+$('gp').addEventListener('pointermove',e=>{if(e.pointerId===gid)aim(e)});
+for(const n of ['pointerup','pointercancel'])$('gp').addEventListener(n,e=>{if(e.pointerId===gid)gid=null});
 for(const [id,s] of [['dl',-1],['dr',1]]){$(id).addEventListener('pointerdown',e=>{e.preventDefault();$(id).classList.add('down');play()&&game.core.dodge(s)});for(const n of ['pointerup','pointercancel','pointerleave'])$(id).addEventListener(n,()=>$(id).classList.remove('down'))}
-const KEY={ArrowDown:()=>game.core.swipe(0),ArrowUp:()=>game.core.swipe(0),ArrowRight:()=>game.core.swipe(1),ArrowLeft:()=>game.core.swipe(2),Space:()=>game.core.grab(),KeyA:()=>game.core.dodge(-1),KeyD:()=>game.core.dodge(1)};
+const KEY={ArrowDown:()=>game.core.swipe(0),ArrowUp:()=>game.core.swipe(0),ArrowRight:()=>game.core.swipe(1),ArrowLeft:()=>game.core.swipe(2),Space:()=>game.core.grab(),KeyW:()=>game.core.guardTo(0),KeyA:()=>{game.core.guardTo(1);game.core.dodge(-1)},KeyD:()=>{game.core.guardTo(2);game.core.dodge(1)}};
 addEventListener('keydown',e=>{if(!play()||!KEY[e.code])return;e.preventDefault();if(!e.repeat)KEY[e.code]()});
-addEventListener('blur',()=>pts.clear());
+addEventListener('blur',()=>{pts.clear();gid=null;if(game)game.core.arm(-1)});
 for(const n of ['gesturestart','contextmenu','dblclick'])document.addEventListener(n,e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(!e.target.closest('.screen'))e.preventDefault()},{passive:false});
 

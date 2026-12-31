@@ -48,7 +48,8 @@ dt{font-weight:600;color:var(--ochre)}dd{color:#d3cab6}
 .dg{position:absolute;bottom:calc(18px + var(--sb));width:84px;height:84px;border-radius:50%;border:2px solid rgba(234,223,201,.55);background:rgba(20,26,35,.5);touch-action:none;font-size:15px}
 .dg svg{display:block;margin:0 auto 2px;width:30px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .dg.down{background:var(--paper);color:var(--ink)}
-#dl{left:calc(18px + var(--sl))}#dr{right:calc(18px + var(--sr))}
+#dl{left:calc(14px + var(--sl))}#dr{left:calc(108px + var(--sl))}
+#gp{position:absolute;left:0;bottom:0;width:calc(190px + var(--sl));height:min(230px,62%);touch-action:none}
 #top{position:absolute;top:calc(4px + var(--st));left:50%;transform:translateX(-50%);display:flex}
 #top button{min-width:44px;height:44px;padding:0 8px;font-size:15px;opacity:.8;text-shadow:0 1px 3px #000}
 @media (orientation:portrait){#top{top:calc(62px + var(--st))}}
@@ -58,6 +59,7 @@ dt{font-weight:600;color:var(--ochre)}dd{color:#d3cab6}
 <div id="app">
   <canvas id="cv"></canvas><canvas id="ov"></canvas>
   <div id="hud" hidden>
+    <div id="gp" aria-label="Garde : haut, gauche ou droite"></div>
     <button class="dg" id="dl" aria-label="Esquiver à gauche"><svg viewBox="0 0 30 24"><path d="M26 12H5M13 3 4 12l9 9"/></svg>Esquive</button>
     <button class="dg" id="dr" aria-label="Esquiver à droite"><svg viewBox="0 0 30 24"><path d="M4 12h21M17 3l9 9-9 9"/></svg>Esquive</button>
     <div id="top"><button id="quit">Quitter</button><button id="snd">Son : oui</button></div>
@@ -66,7 +68,7 @@ dt{font-weight:600;color:var(--ochre)}dd{color:#d3cab6}
   <div class="screen" id="s-home"><div class="col">
     <h1>ForPride</h1><p>Un duel à l'épée, du bout du doigt.</p>
     <div class="cls" role="group" aria-label="Ton guerrier">
-      <button data-c="0">Chevalier<span>Tient une garde qui bloque un côté.</span></button>
+      <button data-c="0">Chevalier<span>Sa garde, au pouce gauche, bloque un côté.</span></button>
       <button data-c="1">Duelliste<span>Sans garde, mais plus vif : il esquive.</span></button></div>
     <div class="row"><button class="b main" id="go-online">Duel à distance</button><button class="b" id="go-solo">S'entraîner seul</button><button class="b" id="go-help">Comment jouer</button></div>
     <p class="err" id="herr"></p>
@@ -81,15 +83,18 @@ dt{font-weight:600;color:var(--ochre)}dd{color:#d3cab6}
   <div class="screen" id="s-help" hidden><div class="col">
     <h2>Comment jouer</h2>
     <dl>
-      <dt>Attaquer</dt><dd>Glisse vers le bas, la gauche ou la droite.</dd>
+      <dt>Attaquer</dt><dd>Main droite : un trait vers le bas, la gauche ou la droite.</dd>
       <dt>Lourde</dt><dd>Deux traits rapides dans le même sens.</dd>
-      <dt>Parer</dt><dd>Une flèche annonce le coup. Glisse dans son sens quand elle devient blanche : l'adversaire est sonné.</dd>
-      <dt>Garde</dt><dd>Chevalier : ton dernier trait place ta garde. Glisse tôt dans le sens de la flèche pour bloquer.</dd>
-      <dt>Esquive</dt><dd>Duelliste : boutons en bas. Va dans le sens de la flèche.</dd>
-      <dt>Brise-garde</dt><dd>Tape à deux doigts. Il punit une garde ou une esquive, mais un coup l'interrompt. Pour le contrer : tape à deux doigts quand le cercle devient blanc.</dd>
+      <dt>Feinter</dt><dd>Poser le doigt à gauche, à droite ou en haut du cercle lève ton arme de ce côté, et l'adversaire le voit. C'est le trait qui décide du vrai coup. Relâche sans tracer pour annuler. Arme levée, tu ne récupères pas d'endurance.</dd>
+      <dt>Parer</dt><dd>Une flèche annonce le coup. Glisse dans son sens quand elle devient blanche.</dd>
+      <dt>Garde</dt><dd>Chevalier, main gauche : oriente-la du côté d'où vient le coup. Elle reste où tu la laisses.</dd>
+      <dt>Esquive</dt><dd>Duelliste, main gauche : va du côté d'où vient le coup.</dd>
+      <dt>Enchaîner</dt><dd>Après une parade, un blocage ou une esquive, ton prochain coup part plus vite. L'adversaire peut encore le parer.</dd>
+      <dt>Défense parfaite</dt><dd>Pare ou esquive au tout dernier moment, quand la flèche devient dorée : l'adversaire est sonné, et ton prochain trait est un petit coup garanti.</dd>
+      <dt>Brise-garde</dt><dd>Tape deux fois vite, ou à deux doigts. Il punit une garde ou une esquive, mais un coup l'interrompt. Pour le contrer : même geste quand le cercle devient blanc.</dd>
       <dt>Attaque rouge</dt><dd>Une légère qui touche ou est bloquée, puis une lourde tout de suite après. Seule la parade l'arrête.</dd>
     </dl>
-    <p>Au clavier : flèches pour frapper, Espace pour le brise-garde, Q et D pour esquiver.</p>
+    <p>Au clavier : flèches pour frapper, Espace pour le brise-garde, Z, Q et D pour la garde ou l'esquive.</p>
     <button class="b back">Retour</button>
   </div></div>
 
@@ -103,7 +108,7 @@ dt{font-weight:600;color:var(--ochre)}dd{color:#d3cab6}
   <div class="screen" id="s-join" hidden><div class="col">
     <h2>On te défie</h2><p>Choisis ton guerrier, puis entre dans le duel.</p>
     <div class="cls" role="group" aria-label="Ton guerrier">
-      <button data-c="0">Chevalier<span>Tient une garde qui bloque un côté.</span></button>
+      <button data-c="0">Chevalier<span>Sa garde, au pouce gauche, bloque un côté.</span></button>
       <button data-c="1">Duelliste<span>Sans garde, mais plus vif : il esquive.</span></button></div>
     <div class="row"><button class="b main" id="accept">Relever le défi</button><button class="b back">Menu</button></div>
   </div></div>
@@ -119,7 +124,7 @@ dt{font-weight:600;color:var(--ochre)}dd{color:#d3cab6}
     <div class="row"><button class="b main" id="again">Revanche</button><button class="b" id="home">Menu</button></div>
   </div></div>
 </div>
-<script src="view.js?v=1710b66a"></script>
+<script src="view.js?v=f37a2878"></script>
 <script>
 // ---------- Règles du combat ----------
 // Chaque téléphone calcule son propre guerrier. C'est le défenseur qui décide
@@ -128,15 +133,17 @@ dt{font-weight:600;color:var(--ochre)}dd{color:#d3cab6}
 // Directions, vues par celui qui glisse : 0 = de haut en bas, 1 = vers la droite, 2 = vers la gauche.
 const K={
   light:{w:700,dmg:10,st:12,rec:240,blk:420,miss:650,stun:420},
-  heavy:{w:1080,dmg:22,st:22,rec:320,blk:540,miss:800,stun:600,chip:4},
+  heavy:{w:1080,dmg:22,st:22,rec:320,blk:540,miss:800,stun:600,chip:3},
   red:{w:1250,dmg:30,st:26,rec:400,blk:400,miss:900,stun:750},
+  rip:{w:590,dmg:10,st:8,rec:240,blk:420,miss:600,stun:420}, // enchaînement après une défense réussie : rapide mais parable
+  pun:{w:270,dmg:8,st:0,rec:260,blk:300,miss:300,stun:420},  // petit coup punitif après une défense parfaite : garanti
   gb:{w:580,dmg:4,st:15,rec:250,blk:300,miss:750,stun:1350}};
-const CLS=[{n:'Chevalier',guard:true,hp:100,spd:1,st:1},{n:'Duelliste',guard:false,hp:92,spd:.95,st:.85}];
-const PARRY=320,LOCK=380,DOUBLE=360,CHAIN=1300,IFRAME=500,TECH=360,WIN=2;
+const CLS=[{n:'Chevalier',guard:true,hp:100,spd:1,st:1},{n:'Duelliste',guard:false,hp:84,spd:.97,st:.95}];
+const PERFECT=130,PERFDODGE=100,FOLLOW=1000,PARRY=320,LOCK=380,DOUBLE=360,CHAIN=1300,IFRAME=500,TECH=360,WIN=2;
 const mirror=d=>d?3-d:0;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const num=(v,d)=>typeof v==='number'&&isFinite(v)?v:d;
-const fighter=c=>({c,g:0,hp:CLS[c].hp,st:100,s:'idle',t:0,dur:0,k:null,d:0,dd:0,chain:0,lock:0,tired:false});
+const fighter=c=>({c,g:0,hp:CLS[c].hp,st:100,s:'idle',t:0,dur:0,k:null,d:0,dd:0,chain:0,lock:0,arm:-1,rip:0,pun:0,tired:false});
 
 class Core{
   constructor(side,send,fx,cls=0,tempo=1){
@@ -144,14 +151,18 @@ class Core{
     this.phase='wait';this.sc=[0,0];this.round=0;this.id=0;this.acc=0;this.last='';this.beat=0;this.done=-1;
     this.meAgain=this.opAgain=false;this.reset();
   }
-  reset(){this.me=fighter(this.cls);this.op=fighter(this.opCls);this.inc=null;this.queue=[];this.koT=0}
+  reset(){this.me=fighter(this.cls);this.me.g=this.want||0;this.op=fighter(this.opCls);this.inc=null;this.queue=[];this.koT=0}
   w(k,c){return K[k].w*CLS[c].spd*this.tempo}
   // gestes du joueur
   push(q){q.ttl=260;if(this.queue.length>1)this.queue.shift();this.queue.push(q)}
   swipe(d){this.push({a:'swipe',d})}
   grab(){this.push({a:'gb'})}
   dodge(dd){this.push({a:'dodge',dd})}
-  set(f,s,dur){f.s=s;f.t=0;f.dur=dur}
+  // main gauche : oriente la garde (0 = haut, 1 = gauche, 2 = droite)
+  guardTo(d){this.want=d}
+  // main droite posée : l'arme part d'un côté, l'adversaire le voit ; le tracé décide ensuite
+  arm(d){const me=this.me;if(me.arm===d||d>=0&&(this.phase!=='fight'||me.s!=='idle'))return;me.arm=d;this.send({t:'m',d})}
+  set(f,s,dur){if(s!=='idle')f.arm=-1;if(s==='stun'||s==='dead')f.rip=f.pun=0;f.s=s;f.t=0;f.dur=dur}
   // --- manches : le créateur du duel (côté 0) arbitre ---
   hello(){this.send({t:'c',c:this.cls})}
   begin(){this.sc=[0,0];this.round=0;this.next()}
@@ -175,13 +186,14 @@ class Core{
     if(this.phase==='over'&&this.pt>=2800){
       if(Math.max(...this.sc)>=WIN){this.phase='end';this.fx('end',this.sc[this.side]>=WIN)}
       else if(this.side===0)this.next()}
-    for(const f of [me,op]){f.t+=dt;f.chain-=dt;f.lock-=dt;
+    for(const f of [me,op]){f.t+=dt;f.chain-=dt;f.lock-=dt;f.rip-=dt;f.pun-=dt;
       if(f.dur&&f.t>=f.dur){
         if(f.s==='atk'){this.set(f,'rec',K[f.k].rec);this.fx('swing',f)}
         else if(f.s==='rec'||f.s==='stun'||f.s==='dodge'||f.s==='parry')this.set(f,'idle',0)}}
     if(op.s!=='atk')op.st=Math.min(100,op.st+dt*.012);
     if(this.phase==='fight'){
-      if(me.s==='idle'||me.s==='rec')me.st=Math.min(100,me.st+dt*(me.tired?.026:.02));
+      if(this.want!==undefined&&me.s!=='atk')me.g=this.want;
+      if((me.s==='idle'||me.s==='rec')&&me.arm<0)me.st=Math.min(100,me.st+dt*(me.tired?.026:.02));
       if(me.st>=35)me.tired=false;
       this.act();for(const q of this.queue)q.ttl-=dt;this.queue=this.queue.filter(q=>q.ttl>0);
       if(this.inc&&(this.inc.left-=dt)<=0)this.resolve();
@@ -193,33 +205,37 @@ class Core{
   act(){
     const q=this.queue[0],me=this.me,inc=this.inc;if(!q)return;
     // deuxième trait dans le même sens : la légère devient lourde, ou rouge en enchaînement
-    if(q.a==='swipe'&&me.s==='atk'&&me.k==='light'&&me.d===q.d&&me.t<=DOUBLE){
-      this.queue.shift();const k=me.red?'red':'heavy';if(!this.pay(K[k].st-K.light.st))return;
+    if(q.a==='swipe'&&me.s==='atk'&&(me.k==='light'||me.k==='rip')&&me.d===q.d&&me.t<=DOUBLE){
+      this.queue.shift();const k=me.red?'red':'heavy';if(!this.pay(K[k].st-K[me.k].st))return;
       me.k=k;me.dur=this.w(k,me.c);this.send({t:'a',i:this.id,k,d:me.d,e:Math.round(me.t)});this.fx('charge',me);return}
     if(me.s!=='idle'&&me.s!=='parry')return;
     this.queue.shift();
     if(q.a==='swipe'){
+      if(inc&&inc.k==='pun')return;
       if(inc&&inc.k!=='gb'){ // défense
+        const best=inc.left<=PERFECT;
         if(q.d===mirror(inc.d)&&inc.left<=PARRY&&me.lock<=0){
-          this.inc=null;this.done=inc.i;me.g=me.d=q.d;me.st=Math.min(100,me.st+15);this.result(inc,'parry');
-          this.set(me,'parry',260);this.set(this.op,'stun',1300);this.fx('parry',me);return}
-        me.lock=LOCK;if(CLS[me.c].guard){me.g=q.d;this.fx('guard',me)}else this.fx('early',me);return}
-      if(!this.pay(K.light.st))return;
-      me.red=me.chain>0;me.chain=0;me.d=me.g=q.d;this.attack('light');
+          this.inc=null;this.done=inc.i;me.d=q.d;me.st=Math.min(100,me.st+15);this.result(inc,'parry',best);
+          this.set(me,'parry',best?140:200);this.set(this.op,'stun',best?1150:480);this.reward(best);this.fx('parry',me,best);return}
+        me.lock=LOCK;this.fx('early',me);return}
+      const k=me.pun>0?'pun':me.rip>0?'rip':'light';if(!this.pay(K[k].st))return;
+      me.red=k!=='pun'&&me.chain>0;me.chain=me.rip=me.pun=0;me.d=q.d;this.attack(k);
     }else if(q.a==='gb'){
       if(inc){if(inc.k!=='gb')return;
         if(inc.left<=TECH&&me.lock<=0){this.inc=null;this.done=inc.i;this.result(inc,'clash');this.set(me,'rec',380);this.set(this.op,'rec',380);this.fx('clash',me)}
         else me.lock=LOCK;return}
       if(this.pay(K.gb.st))this.attack('gb');
     }else if(q.a==='dodge'&&!CLS[me.c].guard){
-      if(!this.pay(18))return;me.dd=q.dd;this.set(me,'dodge',640);this.send({t:'d',f:me.dd});this.fx('whoosh',me)}
+      if(!this.pay(22))return;me.dd=q.dd;this.set(me,'dodge',640);this.send({t:'d',f:me.dd});this.fx('whoosh',me)}
   }
-  result(inc,o){this.send({t:'r',i:inc.i,o,k:inc.k,h:Math.max(0,Math.round(this.me.hp))})}
+  reward(best){this.me[best?'pun':'rip']=FOLLOW}
+  result(inc,o,best){this.send({t:'r',i:inc.i,o,k:inc.k,p:best?1:0,h:Math.max(0,Math.round(this.me.hp))})}
   resolve(){
     const inc=this.inc,me=this.me,k=K[inc.k],d=mirror(inc.d);this.inc=null;this.done=inc.i;
-    if(me.s==='dodge'&&me.t<IFRAME&&inc.k!=='gb'&&inc.k!=='red'&&(d===0||(d===2?-1:1)===me.dd)){this.fx('dodge',me);return this.result(inc,'dodge')}
+    if(me.s==='dodge'&&me.t<IFRAME&&inc.k!=='gb'&&inc.k!=='red'&&inc.k!=='pun'&&(d===0||(d===2?1:-1)===me.dd)){const best=me.t<=PERFDODGE;me.dur=me.t+(best?90:180);this.reward(best);this.set(this.op,best?'stun':'rec',best?1150:480);this.fx('dodge',me,best);return this.result(inc,'dodge',best)}
     if(inc.k==='gb'){if(me.s==='atk')return this.result(inc,'miss')}
-    else if((me.s==='idle'||me.s==='parry')&&CLS[me.c].guard&&inc.k!=='red'&&me.g===d){
+    else if((me.s==='idle'||me.s==='parry')&&CLS[me.c].guard&&inc.k!=='red'&&inc.k!=='pun'&&me.g===d){
+      this.reward(false);
       me.hp-=k.chip||0;me.st=Math.max(0,me.st-(inc.k==='heavy'?12:5));
       this.fx('block',me);this.result(inc,'block');return this.check()}
     if(me.s==='atk')this.send({t:'cx',i:this.id});
@@ -230,22 +246,23 @@ class Core{
   recv(m){
     if(!m||typeof m!=='object')return;const me=this.me,op=this.op,max=()=>CLS[this.op.c].hp;
     if(m.t==='c'){const c=m.c===1?1:0;this.opCls=c;if(op.c!==c){op.c=c;op.hp=Math.min(op.hp,CLS[c].hp);if(this.phase==='count')op.hp=CLS[c].hp}}
-    else if(m.t==='s'){if(op.s!=='atk')op.g=clamp(num(m.g,0)|0,0,2);if(op.s!=='dead')op.hp=clamp(num(m.h,op.hp),0,max());op.st=clamp(num(m.e,op.st),0,100)}
+    else if(m.t==='s'){op.g=clamp(num(m.g,0)|0,0,2);if(op.s!=='dead')op.hp=clamp(num(m.h,op.hp),0,max());op.st=clamp(num(m.e,op.st),0,100)}
     else if(m.t==='a'&&Object.hasOwn(K,m.k)){
       if(this.phase!=='fight'||m.i===this.done)return;
       const d=clamp(num(m.d,0)|0,0,2),e=clamp(num(m.e,0),0,DOUBLE+50),w=this.w(m.k,op.c);
-      op.k=m.k;op.d=d;if(m.k!=='gb')op.g=d;this.set(op,'atk',w);op.t=e;
+      op.k=m.k;op.d=d;this.set(op,'atk',w);op.t=e;
       this.inc={i:m.i,k:m.k,d,left:w-e,w};this.fx(e?'charge':'wind',op)}
     else if(m.t==='d'){op.dd=m.f===1?1:-1;this.set(op,'dodge',640);this.fx('whoosh',op)}
+    else if(m.t==='m')op.arm=clamp(num(m.d,-1)|0,-1,2);
     else if(m.t==='cx'){if(this.inc&&this.inc.i===m.i)this.inc=null}
     else if(m.t==='r'&&Object.hasOwn(K,m.k)){
       if(op.s!=='dead')op.hp=clamp(num(m.h,op.hp),0,max());
       const same=m.i===this.id,busy=me.s==='rec'||me.s==='atk'||me.s==='idle';
-      if(m.o==='hit'){if(op.s!=='dead')this.set(op,'stun',K[m.k].stun);if(m.k==='light')me.chain=CHAIN;this.fx(m.k==='gb'?'throw':'hit',op,K[m.k].dmg)}
-      else if(m.o==='block'){this.fx('block',op);if(m.k==='light')me.chain=CHAIN;if(same&&busy)this.set(me,'rec',K[m.k].blk)}
-      else if(m.o==='parry'){this.set(op,'parry',260);op.d=op.g=mirror(me.d);this.fx('parry',op);if(me.s!=='dead'){if(me.s==='atk'&&!same)this.send({t:'cx',i:this.id});me.st=Math.max(0,me.st-15);this.set(me,'stun',1300)}}
+      if(m.o==='hit'){if(op.s!=='dead')this.set(op,'stun',K[m.k].stun);if(m.k==='light'||m.k==='rip')me.chain=CHAIN;this.fx(m.k==='gb'?'throw':'hit',op,K[m.k].dmg)}
+      else if(m.o==='block'){this.fx('block',op);if(m.k==='light'||m.k==='rip')me.chain=CHAIN;if(same&&busy)this.set(me,'rec',K[m.k].blk)}
+      else if(m.o==='parry'){this.set(op,'parry',260);op.d=mirror(me.d);this.fx('parry',op,m.p);if(me.s!=='dead'){if(me.s==='atk'&&!same)this.send({t:'cx',i:this.id});me.st=Math.max(0,me.st-15);this.set(me,'stun',m.p?1150:480)}}
       else if(m.o==='clash'){this.fx('clash',op);if(me.s!=='dead')this.set(me,'rec',380);this.set(op,'rec',380)}
-      else if(m.o==='dodge'){this.fx('dodge',op);if(same&&busy)this.set(me,'rec',900)}
+      else if(m.o==='dodge'){this.fx('dodge',op,m.p);if(same&&busy)this.set(me,m.p?'stun':'rec',m.p?1150:480)}
       else if(m.o==='miss'&&same&&me.s==='rec')this.set(me,'rec',K[m.k].miss)}
     else if(m.t==='dead'){op.hp=0;this.set(op,'dead',1e9);this.ko()}
     else if(m.t==='start'&&this.side===1){this.round=num(m.n,1);this.sc=[num(m.a,0),num(m.b,0)];this.start()}
@@ -262,7 +279,7 @@ class Core{
 // ---------- Adversaire de l'ordinateur ----------
 class Bot{
   constructor(core,lv,rnd){this.c=core;this.r=rnd||Math.random;
-    this.p=[{see:420,def:.5,parry:.05,wait:1900,heavy:.25},{see:320,def:.74,parry:.2,wait:1150,heavy:.35},{see:230,def:.88,parry:.42,wait:700,heavy:.42}][lv];
+    this.p=[{see:420,def:.5,parry:.05,wait:1900,heavy:.25,feint:.15,late:150},{see:320,def:.74,parry:.2,wait:1150,heavy:.35,feint:.4,late:95},{see:230,def:.88,parry:.42,wait:700,heavy:.42,feint:.5,late:55}][lv];
     this.cool=1200;this.seen='';this.plan=null;this.dbl=0}
   step(dt){
     const c=this.c,p=this.p,me=c.me,op=c.op,r=this.r,inc=c.inc;if(c.phase==='end'&&!c.meAgain)c.again();
@@ -273,21 +290,25 @@ class Bot{
       const key=inc.i+inc.k;
       if(this.seen!==key){this.seen=key;this.delay=p.see*(.8+r()*.5);const x=r();
         this.plan=inc.k==='gb'?(x<p.parry+.12?'tech':x<p.def*.6?'hit':null):x<p.parry*(inc.k==='red'?1.5:1)?'parry':x<p.def&&inc.k!=='red'?(CLS[me.c].guard?'block':'dodge'):null;
-        this.at=60+r()*200}
+        this.at=p.late+r()*170;this.back=r()<.35+p.def*.5?90+r()*160:0}
       this.delay-=dt;const d=mirror(inc.d);
       if(this.delay<=0&&this.plan){
-        if(this.plan==='block'){if(me.g!==d&&me.s==='idle')c.swipe(d);this.plan=null}
+        if(this.plan==='block'){c.guardTo(d);this.plan=null}
         else if(this.plan==='hit'){c.swipe(r()*3|0);this.plan=null}
-        else if(inc.left<=this.at){if(this.plan==='parry')c.swipe(d);if(this.plan==='tech')c.grab();if(this.plan==='dodge')c.dodge(d===2?-1:d===1?1:r()<.5?1:-1);this.plan=null}}
-      return}
-    if(me.s!=='idle')return;
+        else if(inc.left<=this.at){if(this.plan==='parry')c.swipe(d);if(this.plan==='tech')c.grab();if(this.plan==='dodge')c.dodge(d===2?1:d===1?-1:r()<.5?1:-1);this.plan=null}}
+      this.next=null;c.arm(-1);return}
+    if(me.s!=='idle'){this.next=null;return}
+    if(this.back&&(me.pun>0||me.rip>0)){if((this.back-=dt)<=0){this.back=0;let d=r()*3|0;if(CLS[op.c].guard&&d===mirror(op.g))d=(d+1)%3;this.cool=p.wait*(.5+r());c.swipe(d)}return}
+    if(this.next){if((this.next.t-=dt)<=0){const n=this.next;this.next=null;this.strike(n.d,false)}return}
     const free=op.s==='stun'&&op.dur-op.t>c.w('light',me.c)+60;
     if((free||this.cool<=0)&&me.st>(free?14:38)){
       this.cool=p.wait*(.5+r());const blocked=CLS[op.c].guard?mirror(op.g):-1;let d=r()*3|0;if(d===blocked&&r()<.75)d=(d+1+(r()*2|0))%3;
       if(!free&&CLS[op.c].guard&&r()<.2)return c.grab();
-      c.swipe(d);if(me.chain>0?r()<.6:r()<p.heavy&&!(free&&op.dur-op.t<c.w('heavy',me.c)))this.dbl=150}
-    else if(CLS[me.c].guard&&op.s==='idle'&&r()<dt/1500)me.g=r()*3|0;
+      if(free||r()<.35)return this.strike(d,free);
+      c.arm(r()<p.feint?(d+1+(r()*2|0))%3:d);this.next={d,t:220+r()*480}}
+    else if(CLS[me.c].guard&&op.s==='idle'){if(op.arm>=0&&op.arm!==this.saw&&r()<.7)c.guardTo(mirror(op.arm));else if(r()<dt/1500)c.guardTo(r()*3|0);this.saw=op.arm}
   }
+  strike(d,free){const c=this.c,me=c.me,op=c.op;c.swipe(d);if(me.chain>0?this.r()<.6:this.r()<this.p.heavy&&!(free&&op.dur-op.t<c.w('heavy',me.c)))this.dbl=150}
 }
 
 // ---------- Son ----------
@@ -320,19 +341,32 @@ function arrow(core){
     const r=(34+62*(1-e))*u;cx.lineWidth=10*u;cx.strokeStyle='rgba(16,21,29,.6)';ring(o,34*u);ring(o,r);cx.lineWidth=5*u;cx.strokeStyle=ready?'#fff':'#7db4ff';ring(o,34*u);ring(o,r);
     cx.fillStyle=ready?'#fff':'#7db4ff';for(const s of [-1,1]){cx.beginPath();cx.arc(o.x+s*13*u,o.y,8*u,0,7);cx.fill()}
     if(hint)label(ready?'Deux doigts !':'Brise-garde',o.x,o.y-62*u,24*u,ready?'#fff':'#a9ccff');return}
-  const d=mirror(inc.d),[vx,vy]=VEC[d],heavy=inc.k!=='light',red=inc.k==='red',len=(heavy?230:190)*u,th=(red?34:heavy?30:20)*u,col=ready?'#ffffff':red?'#ff3b26':heavy?'#ff9a2e':'#ffe2a0';
+  if(inc.k==='pun'){label('Riposte !',o.x,o.y,28*u,'#ffd34d');return}
+  const d=mirror(inc.d),[vx,vy]=VEC[d],pf=CLS[core.cls].guard?PERFECT:PERFDODGE,best=inc.left<=pf,heavy=inc.k==='heavy'||inc.k==='red',red=inc.k==='red',len=(heavy?230:190)*u,th=(red?34:heavy?30:20)*u,col=best?'#ffd34d':ready?'#ffffff':red?'#ff3b26':heavy?'#ff9a2e':'#ffe2a0';
   cx.save();cx.translate(o.x,o.y);cx.rotate(Math.atan2(vy,vx));const p=1+(ready?Math.sin(clock/40)*.05:0);cx.scale(p,p);
   const shape=g=>{const a=-len/2-g,b=len/2+g*1.6,h=th/2+g,t=th*1.05+g*1.5,n=len/2-th*1.15;cx.beginPath();cx.moveTo(a,-h*.55);cx.lineTo(n,-h);cx.lineTo(n,-t);cx.lineTo(b,0);cx.lineTo(n,t);cx.lineTo(n,h);cx.lineTo(a,h*.55);cx.closePath()};
   if(ready){cx.shadowColor=red?'#ff5a3a':'#fff';cx.shadowBlur=26*u}shape(5*u);cx.fillStyle='rgba(16,21,29,.78)';cx.fill();cx.shadowBlur=0;
   shape(0);cx.save();cx.clip();cx.fillStyle=red?'rgba(255,59,38,.3)':'rgba(244,234,214,.22)';cx.fillRect(-len,-len,len*2,len*2);
-  const z=1-PARRY/inc.w;cx.fillStyle='rgba(255,255,255,.35)';cx.fillRect(-len/2+len*z,-len,len,len*2);cx.fillStyle=col;cx.fillRect(-len/2,-len,len*e,len*2);cx.restore();cx.restore();
-  if(hint||red){const guard=CLS[core.cls].guard;label(ready?'Glisse !':red?'Pare !':guard?'Bloque ou pare':'Pare ou esquive',o.x,o.y+(d?-(42*u+th*.4):-len/2-16*u),24*u,ready?'#fff':red?'#ff8a73':PAPER)}
+  const z=1-PARRY/inc.w;cx.fillStyle='rgba(255,255,255,.35)';cx.fillRect(-len/2+len*z,-len,len,len*2);const zp=1-pf/inc.w;cx.fillStyle='rgba(255,211,77,.75)';cx.fillRect(-len/2+len*zp,-len,len,len*2);cx.fillStyle=col;cx.fillRect(-len/2,-len,len*e,len*2);cx.restore();cx.restore();
+  if(hint||red){const side=['en haut','à gauche','à droite'][d];label(ready?'Glisse !':red?'Pare !':CLS[core.cls].guard?'Garde '+side:d?'Esquive '+side:'Esquive',o.x,o.y+(d?-(42*u+th*.4):-len/2-16*u),24*u,ready?'#fff':red?'#ff8a73':PAPER)}
 }
 const ring=(o,r)=>{cx.beginPath();cx.arc(o.x,o.y,r,0,7);cx.stroke()};
-// garde : trois traits, haut / gauche / droite de l'écran
-function guard(f,mine){
-  if(!CLS[f.c].guard||f.s==='dead'||f.s==='win')return;const u=Math.min(W,H)/390,o=mine?{x:W/2,y:H-(W<H?112:64)*u}:view.screen('op',1.95),r=(mine?34:27)*u,off=f.s==='stun'||f.s==='rec'||f.s==='atk';if(!mine)o.y-=22*u;
-  for(const [a,d] of [[-90,0],[165,mine?1:2],[15,mine?2:1]]){const on=f.g===d,c=a*Math.PI/180;cx.lineCap='butt';const go=(w,col)=>{cx.lineWidth=w*u;cx.strokeStyle=col;cx.beginPath();cx.arc(o.x,o.y,r,c-.78,c+.78);cx.stroke()};go(on?13:8,'rgba(16,21,29,.75)');go(on?8:3,on?(off?'#8f8a80':mine?OC:TE):'rgba(244,234,214,.45)')}
+// trois secteurs, haut / gauche / droite : la garde, et le côté où l'arme est levée
+const SEC=[[-90,0],[165,1],[15,2]];
+function sectors(o,r,u,col,wide){for(const [a,d] of SEC){const [w,c]=col(d);if(!w)continue;const k=a*Math.PI/180;cx.lineCap='butt';for(const [ww,cc] of [[w+5,'rgba(16,21,29,.7)'],[w,c]]){cx.lineWidth=ww*u;cx.strokeStyle=cc;cx.beginPath();cx.arc(o.x,o.y,r*u,k-wide,k+wide);cx.stroke()}}}
+const OFF=[3,'rgba(244,234,214,.42)'];
+// main gauche : pavé de garde ; main droite : zone d'attaque
+const zone=()=>W<H?{x:W*.7,y:H*.74}:{x:W*.77,y:H*.6};
+const padC=()=>W<H?{x:86+ins.l,y:H-112}:{x:92+ins.l,y:H-92};
+const sector=(dx,dy)=>dy<-Math.abs(dx)*.75?0:dx<0?1:2;
+function guards(core){
+  const {me,op}=core,u=Math.min(W,H)/390,live=core.phase==='fight'||core.phase==='count';if(!live)return;
+  const o=view.screen('op',1.95);o.y-=22*u;const m=d=>d?3-d:0,pulse=9+Math.sin(clock/70)*2,busy=op.s==='stun'||op.s==='rec'||op.s==='atk';
+  if(CLS[op.c].guard)sectors(o,27,u,d=>m(op.g)===d?[8,busy?'#8f8a80':TE]:OFF,.78);
+  if(op.arm>=0&&op.s==='idle')sectors(o,43,u,d=>m(op.arm)===d?[pulse,'#ff9a2e']:[0,'rgba(0,0,0,0)'],.5);
+  if(CLS[me.c].guard){const p=padC(),b=me.s==='stun'||me.s==='rec'||me.s==='atk';cx.fillStyle='rgba(16,21,29,.34)';cx.beginPath();cx.arc(p.x,p.y,62,0,7);cx.fill();
+    sectors(p,52,1,d=>me.g===d?[17,b?'#8f8a80':OC]:[6,'rgba(244,234,214,.5)'],.86);label('Garde',p.x,p.y+6,17,PAPER)}
+  const z=zone();sectors(z,46,1,d=>me.arm===d?[14,'#ff9a2e']:[3,'rgba(244,234,214,.3)'],.8);
 }
 const ghost=[100,100];
 function bars(core,dt){
@@ -345,8 +379,9 @@ function bars(core,dt){
 }
 function overlay(core,dt){
   cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);if(!core)return;const u=Math.min(W,H)/390;
-  bars(core,dt);guard(core.op,false);guard(core.me,true);arrow(core);
-  if(core.me.chain>0&&core.me.s==='idle'&&!core.inc&&core.phase==='fight')label('Enchaîne : double trait',W/2,H-(W<H?170:116)*u,20*u,'#ff8a73');
+  bars(core,dt);guards(core);arrow(core);
+  if(core.me.chain>0&&core.me.s==='idle'&&!core.inc&&core.phase==='fight')label('Double trait : attaque rouge',W/2,H*.93,18*u,'#ff8a73');
+  if(core.phase==='fight'&&!core.inc&&core.me.s!=='atk'&&(core.me.pun>0||core.me.rip>0)){const z=zone();label(core.me.pun>0?'Frappe !':'Enchaîne',z.x,z.y-66,core.me.pun>0?30:22,core.me.pun>0?'#ffd34d':PAPER)}
   // trace du doigt
   trail=trail.filter(p=>(p.l-=dt)>0);cx.lineCap='round';for(let i=1;i<trail.length;i++){const a=trail[i-1],b=trail[i];if(a.id!==b.id)continue;cx.lineWidth=12*b.l/220;cx.strokeStyle=`rgba(255,240,205,${b.l/260})`;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}
   pops=pops.filter(p=>(p.l-=dt)>0);for(const p of pops){const o=p.w==='me'?{x:W*.5,y:H*(W<H?.7:.66)}:view.screen('op',1.75);cx.globalAlpha=Math.min(1,p.l/300);label(p.s,o.x+(p.w==='me'?0:70*u),o.y-(900-p.l)*.035,p.big?30*u:24*u,p.c)}cx.globalAlpha=1;
@@ -360,10 +395,10 @@ function fx(n,f,v){
   if(n==='swing'&&who==='me')view.kick(.16);
   if(n==='charge')pop(who,f.k==='red'?'Attaque rouge':'Lourde',f.k==='red'?'#ff6a50':'#ffb45c');
   if(n==='block'){view.burst('mid','#ffc27a',22,.8);view.shake(.05);pop(who,'Bloqué','#d8d2c4')}
-  if(n==='parry'){view.burst('mid','#fff3d6',60,1.35);view.shake(.12);slow=240;pop(who,'Parade !','#fff',1)}
+  if(n==='parry'){view.burst('mid',v?'#ffd34d':'#fff3d6',v?80:34,v?1.4:1);view.shake(v?.13:.07);slow=v?260:110;pop(who,v?'Parade parfaite !':'Parade',v?'#ffd34d':'#fff',v)}
   if(n==='clash'){view.burst('mid','#9cc4ff',36,1);view.shake(.08);pop(who,'Contré !','#cfe0ff',1)}
   if(n==='hit'||n==='throw'){view.burst(who,'#ff5533',v>15?40:24,v>15?1.1:.8);view.flash(who);view.shake(v>15?.16:.08);slow=v>15?130:60;pop(who,n==='throw'?'Garde brisée':'-'+v,'#ff8a73',v>15)}
-  if(n==='dodge')pop(who,'Esquivé','#cfe3e0');if(n==='early')pop('me','Trop tôt','#d8d2c4');if(n==='tired')pop('me','Essoufflé','#a9b6bd');
+  if(n==='dodge'){pop(who,v?'Esquive parfaite !':'Esquivé',v?'#ffd34d':'#cfe3e0',v);if(v)slow=220};if(n==='early')pop('me','Trop tôt','#d8d2c4');if(n==='tired')pop('me','Essoufflé','#a9b6bd');
   if(n==='ko'){slow=700;view.shake(.18)}
   if((n==='hit'||n==='throw'||n==='parry')&&who==='me'&&navigator.vibrate&&navigator.userActivation?.hasBeenActive)navigator.vibrate(n==='parry'?30:60);
 }
@@ -413,7 +448,7 @@ try{cls=localStorage.getItem('fp-cls')==='1'?1:0}catch(e){}
 const demo=()=>{const c=new Core(0,()=>{},()=>{},cls);c.phase='demo';c.op.c=1-cls;c.me.g=2;return c};
 let idle=demo();
 const screens=['home','solo','help','online','join','wait','end'];let cur='home';
-function show(n){cur=n;screens.forEach(s=>$('s-'+s).hidden=s!==n);$('hud').hidden=!!n;const d=!CLS[cls].guard;$('dl').hidden=$('dr').hidden=!d}
+function show(n){cur=n;screens.forEach(s=>$('s-'+s).hidden=s!==n);$('hud').hidden=!!n;const d=CLS[cls].guard;$('dl').hidden=$('dr').hidden=d;$('gp').hidden=!d}
 function setCls(c){cls=c;try{localStorage.setItem('fp-cls',c)}catch(e){}document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===c));idle.me.c=c;idle.op.c=1-c}
 function fresh(){ghost[0]=ghost[1]=100;pops=[];trail=[]}
 function coreFx(n,f,v){if(n==='count'){fresh();show(null)}
@@ -453,19 +488,28 @@ on('home',()=>{leave();show('home')});on('quit',()=>{leave();show('home')});
 on('snd',()=>{Snd.on=!Snd.on;$('snd').textContent='Son : '+(Snd.on?'oui':'non')});
 
 // ---------- Gestes ----------
-// un trait = une attaque ou une parade ; deux doigts posés ensemble = brise-garde
-const pts=new Map();const play=()=>game&&!cur;
+// main droite : poser le doigt lève l'arme de ce côté, le tracé décide du vrai coup ;
+// deux doigts ensemble ou deux tapes rapides = brise-garde
+const pts=new Map();const play=()=>game&&!cur;let tap=null;
 cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!play())return;try{cv.setPointerCapture(e.pointerId)}catch(_){}
-  const now=performance.now(),p={x:e.clientX,y:e.clientY,t:now,used:false,far:0};
-  for(const q of pts.values())if(!q.used&&q.far<16&&now-q.t<260){q.used=p.used=true;game.core.grab();for(const o of [p,q])trail.push({x:o.x,y:o.y,l:220,id:-1})}
+  const now=performance.now(),p={x:e.clientX,y:e.clientY,t:now,used:false,far:0},core=game.core;let two=false;
+  for(const q of pts.values())if(!q.used&&q.far<16&&now-q.t<260){q.used=two=true}
+  if(tap&&now-tap.t<280&&Math.hypot(tap.x-p.x,tap.y-p.y)<70)two=true;tap=null;
+  if(two){p.used=true;core.arm(-1);core.grab();trail.push({x:p.x,y:p.y,l:220,id:-1})}
+  else{const z=zone();core.arm(sector(p.x-z.x,p.y-z.y))}
   pts.set(e.pointerId,p)});
-cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.far=Math.hypot(dx,dy);trail.push({x:e.clientX,y:e.clientY,l:220,id:e.pointerId});
-  if(p.used||p.far<34||!play())return;p.used=true;game.core.swipe(Math.abs(dy)>Math.abs(dx)?0:dx>0?1:2)});
-for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,e=>pts.delete(e.pointerId));
+cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.far=Math.max(p.far,Math.hypot(dx,dy));trail.push({x:e.clientX,y:e.clientY,l:220,id:e.pointerId});
+  if(p.used||p.far<34||!play())return;p.used=true;game.core.arm(-1);game.core.swipe(Math.abs(dy)>Math.abs(dx)?0:dx>0?1:2)});
+for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,e=>{const p=pts.get(e.pointerId);pts.delete(e.pointerId);if(!p||p.used)return;if(play())game.core.arm(-1);const t=performance.now();if(n==='pointerup'&&t-p.t<200&&p.far<16)tap={x:p.x,y:p.y,t}});
+// main gauche : le pavé oriente la garde, elle reste où on la laisse
+let gid=null;const aim=e=>{const c=padC(),dx=e.clientX-c.x,dy=e.clientY-c.y;if(Math.hypot(dx,dy)>10&&play())game.core.guardTo(sector(dx,dy))};
+$('gp').addEventListener('pointerdown',e=>{e.preventDefault();if(gid!==null)return;gid=e.pointerId;try{$('gp').setPointerCapture(gid)}catch(_){}aim(e)});
+$('gp').addEventListener('pointermove',e=>{if(e.pointerId===gid)aim(e)});
+for(const n of ['pointerup','pointercancel'])$('gp').addEventListener(n,e=>{if(e.pointerId===gid)gid=null});
 for(const [id,s] of [['dl',-1],['dr',1]]){$(id).addEventListener('pointerdown',e=>{e.preventDefault();$(id).classList.add('down');play()&&game.core.dodge(s)});for(const n of ['pointerup','pointercancel','pointerleave'])$(id).addEventListener(n,()=>$(id).classList.remove('down'))}
-const KEY={ArrowDown:()=>game.core.swipe(0),ArrowUp:()=>game.core.swipe(0),ArrowRight:()=>game.core.swipe(1),ArrowLeft:()=>game.core.swipe(2),Space:()=>game.core.grab(),KeyA:()=>game.core.dodge(-1),KeyD:()=>game.core.dodge(1)};
+const KEY={ArrowDown:()=>game.core.swipe(0),ArrowUp:()=>game.core.swipe(0),ArrowRight:()=>game.core.swipe(1),ArrowLeft:()=>game.core.swipe(2),Space:()=>game.core.grab(),KeyW:()=>game.core.guardTo(0),KeyA:()=>{game.core.guardTo(1);game.core.dodge(-1)},KeyD:()=>{game.core.guardTo(2);game.core.dodge(1)}};
 addEventListener('keydown',e=>{if(!play()||!KEY[e.code])return;e.preventDefault();if(!e.repeat)KEY[e.code]()});
-addEventListener('blur',()=>pts.clear());
+addEventListener('blur',()=>{pts.clear();gid=null;if(game)game.core.arm(-1)});
 for(const n of ['gesturestart','contextmenu','dblclick'])document.addEventListener(n,e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(!e.target.closest('.screen'))e.preventDefault()},{passive:false});
 
